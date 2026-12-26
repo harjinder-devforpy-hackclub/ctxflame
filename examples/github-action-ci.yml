@@ -1,0 +1,32 @@
+name: ctxflame Context & Security Gate
+
+on:
+  pull_request:
+    paths:
+      - "**/SKILL.md"
+      - "**/CLAUDE.md"
+      - "**/AGENTS.md"
+      - "**/GEMINI.md"
+      - "**/.mcp.json"
+      - "**/.cursor/rules/**"
+
+jobs:
+  ctxflame-audit:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ctxflame
+        run: pip install .
+      - name: Run static security X-Ray & export SARIF
+        run: ctxflame audit . --format sarif -o ctxflame.sarif --fail-on high
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ctxflame.sarif
